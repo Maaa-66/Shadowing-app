@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadowing Practice — 40 Topics</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0d1117 100%);
+    font-family: 'Georgia', serif;
+    color: #e8e0d0;
+    display: flex;
+    flex-direction: column;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #111; }
+  ::-webkit-scrollbar-thumb { background: #c9a96e44; border-radius: 2px; }
+
+  #app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* Header */
+  .header { padding: 20px 24px 0; display: flex; justify-content: space-between; align-items: center; }
+  .header-label { font-size: 11px; letter-spacing: 0.2em; color: #c9a96e99; font-family: 'JetBrains Mono', monospace; margin-bottom: 4px; }
+  .header-title { font-size: 22px; font-family: 'Crimson Pro', serif; color: #e8e0d0; font-weight: 300; }
+
+  /* Progress */
+  .progress-wrap { margin: 16px 24px 0; }
+  .progress-bar { height: 2px; background: #ffffff0f; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #c9a96e, #e8c98a); transition: width 0.5s ease; }
+  .progress-info { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #555; font-family: 'JetBrains Mono', monospace; }
+
+  /* Layout */
+  .layout { display: flex; flex: 1; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar { width: 260px; border-right: 1px solid #ffffff0a; overflow-y: auto; padding-top: 16px; display: none; }
+  .sidebar.open { display: block; }
+  .topic-item { padding: 10px 16px; cursor: pointer; border-left: 2px solid transparent; transition: all 0.15s; font-size: 13px; color: #888; display: flex; align-items: center; gap: 10px; }
+  .topic-item:hover { background: #ffffff08; color: #ddd; border-left-color: #c9a96e44; }
+  .topic-item.active { background: #c9a96e10; color: #c9a96e; border-left-color: #c9a96e; }
+  .topic-item .num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #444; min-width: 24px; }
+  .topic-item.active .num { color: #c9a96e; }
+  .topic-item .check { margin-left: auto; color: #c9a96e66; font-size: 10px; }
+
+  /* Main */
+  .main { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+
+  /* Mode buttons */
+  .mode-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-mode { background: transparent; border: 1px solid #ffffff18; color: #888; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; letter-spacing: 0.05em; transition: all 0.2s; font-family: 'JetBrains Mono', monospace; }
+  .btn-mode:hover { border-color: #c9a96e66; color: #c9a96e; }
+  .btn-mode.active { background: #c9a96e18; border-color: #c9a96e; color: #c9a96e; }
+
+  /* Card */
+  .card { background: #ffffff05; border: 1px solid #ffffff0d; border-radius: 8px; padding: 28px; flex: 1; animation: fadeIn 0.4s ease; }
+  .card-meta { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .card-num { font-size: 11px; color: #c9a96e88; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.15em; margin-bottom: 6px; }
+  .card-title { font-size: 20px; font-family: 'Crimson Pro', serif; color: #e8e0d0; font-weight: 400; }
+  .repeat-badge { background: #c9a96e18; border: 1px solid #c9a96e44; border-radius: 4px; padding: 4px 12px; font-size: 12px; color: #c9a96e; font-family: 'JetBrains Mono', monospace; }
+  .script { font-size: 17px; line-height: 1.9; color: #c8c0b0; font-family: 'Crimson Pro', serif; font-weight: 300; letter-spacing: 0.01em; }
+  .word { display: inline; transition: all 0.1s; }
+  .word.highlighted { color: #c9a96e; background: #c9a96e18; border-radius: 3px; padding: 0 2px; }
+  .phase-box { margin-top: 20px; padding: 12px 16px; border-radius: 6px; font-size: 13px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em; }
+  .phase-listen { background: #c9a96e10; border: 1px solid #c9a96e33; color: #c9a96e; }
+  .phase-speak { background: #4ade8010; border: 1px solid #4ade8044; color: #4ade80; animation: blink 1.5s infinite; }
+  .phase-wait { background: #ffffff08; border: 1px solid #ffffff18; color: #888; }
+
+  /* Speed */
+  .speed-row { display: flex; align-items: center; gap: 8px; }
+  .speed-label { font-size: 11px; color: #555; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.1em; }
+  .speed-btn { background: transparent; border: 1px solid #ffffff18; color: #888; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; }
+  .speed-btn:hover { color: #c9a96e; border-color: #c9a96e66; }
+  .speed-btn.active { color: #c9a96e; border-color: #c9a96e; background: #c9a96e15; }
+
+  /* Controls */
+  .controls { display: flex; align-items: center; justify-content: center; gap: 20px; padding-bottom: 8px; }
+  .btn-nav { background: transparent; border: 1px solid #ffffff22; color: #ccc; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 18px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+  .btn-nav:hover:not(:disabled) { border-color: #c9a96e88; color: #c9a96e; }
+  .btn-nav:disabled { opacity: 0.3; cursor: default; }
+  .btn-play { width: 64px; height: 64px; background: #c9a96e22; border: 2px solid #c9a96e; border-radius: 50%; cursor: pointer; font-size: 24px; color: #c9a96e; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .btn-play:hover { background: #c9a96e44; transform: scale(1.05); }
+  .btn-play.playing { animation: pulse 2s infinite; }
+  .btn-green { background: #4ade8018; border-color: #4ade80; color: #4ade80; }
+  .hint { text-align: center; font-size: 12px; color: #444; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; padding-bottom: 8px; }
+  .toggle-btn { background: transparent; border: 1px solid #ffffff18; color: #888; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; transition: all 0.2s; }
+  .toggle-btn:hover { color: #c9a96e; border-color: #c9a96e66; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 #c9a96e44; } 50% { box-shadow: 0 0 0 8px #c9a96e00; } }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-label">SHADOWING PRACTICE</div>
+      <div class="header-title">40 Topics</div>
+    </div>
+    <button class="toggle-btn" id="toggleList">☰ TOPICS</button>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:2.5%"></div></div>
+    <div class="progress-info">
+      <span id="completedCount">0 completed</span>
+      <span id="topicCounter">1 / 40</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+
+    <div class="main">
+      <div class="mode-btns">
+        <button class="btn-mode active" data-mode="repeat">⟳ REPEAT</button>
+        <button class="btn-mode" data-mode="listen_all">▶▶ LISTEN ALL</button>
+        <button class="btn-mode" data-mode="shadowing">◑ SHADOWING</button>
+      </div>
+
+      <div class="card" id="card">
+        <div class="card-meta">
+          <div>
+            <div class="card-num" id="cardNum">TOPIC 01</div>
+            <div class="card-title" id="cardTitle"></div>
+          </div>
+          <div class="repeat-badge" id="repeatBadge" style="display:none"></div>
+        </div>
+        <div class="script" id="script"></div>
+        <div id="phaseBox"></div>
+      </div>
+
+      <div class="speed-row">
+        <span class="speed-label">SPEED</span>
+        <button class="speed-btn" data-speed="0.7">0.7×</button>
+        <button class="speed-btn" data-speed="0.8">0.8×</button>
+        <button class="speed-btn active" data-speed="0.85">0.85×</button>
+        <button class="speed-btn" data-speed="0.9">0.9×</button>
+        <button class="speed-btn" data-speed="1.0">1.0×</button>
+      </div>
+
+      <div class="controls">
+        <button class="btn-nav" id="btnPrev">‹</button>
+        <div id="controlCenter">
+          <button class="btn-play" id="btnPlay">▶</button>
+        </div>
+        <button class="btn-nav" id="btnNext">›</button>
+      </div>
+
+      <div class="hint" id="hint">▶ plays → repeats automatically — press ⏹ to stop</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const topics = [
+  { id:1, title:"Hobby (Photography)", text:"I'm really into photography. I've been doing this for about five years now. What I love about it is that it helps me see the world differently. I notice small details like light and shadows that I never paid attention to before. Taking photos is also a great way to keep memories of special moments. It's both creative and relaxing for me." },
+  { id:2, title:"Education", text:"I believe that the main purpose of education is to teach people how to think for themselves. In today's world, information is everywhere, so it's more important to know how to evaluate it than just to memorize facts. Education should also help students become responsible members of society. When people can think critically, they can make better decisions in their lives." },
+  { id:3, title:"A Person Who Inspires You", text:"The person who inspires me most is my late father. What made him special was that he worked very hard but was always kind to everyone. He treated all people with respect, whether they were rich or poor. He taught me that success isn't just about your job - it's also about how you treat others. His example shows that you can be both hardworking and caring at the same time." },
+  { id:4, title:"Environmental Issue", text:"I'm concerned about air pollution, especially in big cities. This affects people's health and can cause breathing problems. We can help by using public transportation or riding bicycles instead of driving cars. Planting more trees in cities is also helpful. The government should make stricter rules for factories and invest more in clean energy. Both individuals and governments need to work together on this." },
+  { id:5, title:"Cultural Custom (New Year)", text:"One important tradition in my country is New Year's Day, or Oshougatsu. We celebrate by cleaning our houses before the new year and preparing special foods called osechi. Each dish has a special meaning - for example, black beans represent health. On New Year's Day, families gather to eat together and visit shrines. This custom is meaningful because it brings families together and gives us time to think about the past year and our hopes for the future." },
+  { id:6, title:"Favorite Holiday", text:"My favorite holiday is New Year's Day. What makes it special is that it's a time for both celebration and reflection. I enjoy going to my mother's house with my family because we can spend quality time together. It gives me a chance to think about what I did last year and set goals for the new year. The combination of family, traditional food, and looking forward to the future makes it my favorite holiday." },
+  { id:7, title:"Friendship", text:"Friendship is important to me because true friends give honest advice, even when it's hard to hear. They help me see things from different perspectives when I face problems. I can be myself around them without worrying about being judged. Good friends also support me when I'm going through difficult times and celebrate with me when things go well. Having people who truly understand you makes life much better." },
+  { id:8, title:"Public Transportation vs. Driving", text:"There are advantages and disadvantages to both options. On one hand, public transportation is cheaper and better for the environment. You don't have to pay for gas, parking, or car maintenance. On the other hand, cars give you more freedom. You can go anywhere at any time without waiting for buses or trains. The main benefit of driving is convenience, but the downside is the cost and environmental impact. I think the best choice depends on where you live and what you need." },
+  { id:9, title:"Favorite Weather", text:"I prefer sunny weather because it makes me feel positive and energetic. When it's sunny, I can go for walks, take photos outside, or just enjoy my morning coffee on the balcony. Sunny weather puts me in a good mood and helps me be more productive. I also feel more motivated to exercise and spend time outdoors. Of course, I appreciate other types of weather too, but nothing beats a clear, sunny day for me." },
+  { id:10, title:"Dream Travel Destination", text:"If I could travel anywhere, I would go to Italy. I've always wanted to try authentic Italian food in its home country - not just pizza, but regional dishes from different areas. What attracts me most is the combination of food, history, and beautiful architecture. I'd love to experience places like Rome and Florence, where you can see ancient buildings and world-famous art. Italian culture also seems to value enjoying life, which I find appealing." },
+  { id:11, title:"Favorite Technology", text:"The technology I use most is my smartphone. It has changed my life by making communication so much easier. I can stay in touch with friends and family through messages and video calls. It also allows me to access information instantly - I can look up anything I need to know in seconds. I can't imagine living without it now. However, I try to be careful not to spend too much time looking at the screen." },
+  { id:12, title:"Historical Figure (Helen Keller)", text:"I admire Helen Keller because she overcame incredible challenges. Despite losing both her sight and hearing as a young child, she learned to communicate and became a famous writer and speaker. Her story teaches us that our limitations don't define what we can achieve. With determination and the right support, people can accomplish amazing things. She also spent her life helping others with disabilities, which makes her even more inspiring." },
+  { id:13, title:"Impactful Movie (Toy Story)", text:"A movie that really affected me was Toy Story. It's an animated film, but it has deep messages about friendship and loyalty. The message I took from it was that true friendship means accepting others and putting their needs alongside your own. I was moved by how the characters support each other through difficult times. It made me realize that good relationships require effort and understanding. Even though it's a children's movie, I think adults can learn a lot from it too." },
+  { id:14, title:"Skill to Learn (Medicinal Cooking)", text:"I'd like to learn medicinal cooking, which means using food to support health. I'm interested in this because food affects our bodies in many ways. This skill would help me take better care of my family by preparing meals that are both delicious and healthy. It would allow me to understand which foods are good for different conditions - like what to eat when you have a cold or feel tired. I think this knowledge could really improve our daily lives." },
+  { id:15, title:"Challenging Situation", text:"One of the most difficult times was when I got seriously ill last year. I had to stay in bed for a long time, which gave me time to think about my life. It made me realize that I had some regrets about not studying harder when I was younger. I learned from this experience that we shouldn't wait to do important things. After that, I decided to start taking online courses. The illness was hard, but it helped me understand what really matters to me." },
+  { id:16, title:"Passion for Reading", text:"I'm passionate about reading books. Reading helps me learn new things and understand different perspectives. Through books, I can experience stories and ideas from around the world without leaving my home. I try to read a variety of genres - both fiction and non-fiction - to keep learning and growing. Fiction develops my imagination and empathy, while non-fiction teaches me practical knowledge. It's a hobby that never gets boring because there's always something new to discover." },
+  { id:17, title:"Work Experience Lesson", text:"Through my work experience, I learned that being punctual and polite is extremely important. At first, I thought these were just basic rules. But I realized that arriving on time shows respect for other people's time. Being polite creates a positive working environment and builds trust with colleagues. This has helped me in my career because people see me as reliable. I've noticed that workers with good manners often get more opportunities than those who don't, even if their skills are similar." },
+  { id:18, title:"Favorite Dish (Ramen)", text:"My favorite dish is ramen. It consists of noodles in a rich broth, usually with sliced pork, egg, and green onions. What makes it special is that the broth takes many hours to prepare - some restaurants cook it for over 12 hours. It reminds me of good times with friends after school or work, sitting in a warm restaurant on a cold day. The taste is comforting, and each region of Japan has its own style. For me, ramen is not just food - it's connected to happy memories." },
+  { id:19, title:"Inspiring Book/Movie (Harry Potter)", text:"Harry Potter has influenced me greatly. The main lesson I took from it was that courage doesn't mean you're not afraid - it means doing the right thing even when you are scared. The characters in the story often feel fear, but they choose to act anyway. It showed me that everyone can be brave in their own way. I apply this to my own life by trying to face difficult situations instead of avoiding them. This series taught me that our choices matter more than our abilities." },
+  { id:20, title:"Difficult Decision (University)", text:"One of the hardest decisions I made was choosing my university major. I had to consider many things: what I'm interested in, job opportunities, and my future career. I was torn between following my passion and choosing something practical. In the end, I tried to find a balance between both. Looking back, I think the most important thing is to make a decision and commit to it fully. No choice is perfect, but we can make any path work if we put in the effort." },
+  { id:21, title:"Learning Languages", text:"Learning a new language is valuable because it opens doors to new cultures and opportunities. When you learn a language, you can better understand how people from that culture think and live. This builds empathy and breaks down barriers between people. In addition, it helps you in your career - many companies need employees who can speak multiple languages. English, in particular, connects people from almost every country. Learning languages also keeps your brain active and improves your memory. It's challenging, but the benefits are worth the effort." },
+  { id:22, title:"Personal Skill (Cooking)", text:"A skill I'm proud of is cooking. I developed this skill by practicing every day and learning from my mistakes. At first, I just followed recipes, but now I can adjust dishes based on what ingredients I have. I use it daily to prepare healthy meals for my family. It benefits my life by saving money compared to eating out and by giving me control over what we eat. Cooking has become more than just a necessity - it's a way to show care for the people I love and to express creativity." },
+  { id:23, title:"Favorite Place (Lake Kawaguchi)", text:"My favorite place to visit is Lake Kawaguchi, near Mount Fuji. What I love about it is the incredible view of the mountain reflected in the lake. It's beautiful because the scenery changes with each season - cherry blossoms in spring, colorful leaves in autumn. Going there helps me relax and forget about the stress of daily life. The peaceful atmosphere is very different from the busy city. Walking by the lake and enjoying nature reminds me of what's truly important and gives me energy to face my regular routine again." },
+  { id:24, title:"Technology in Society", text:"Technology has both benefits and drawbacks. On the positive side, it has made communication easier than ever. We can talk to anyone in the world instantly and access information about almost anything. However, we should be careful about privacy and spending too much time on screens. Many people now have less face-to-face interaction than before, which can affect relationships. The key is to use technology wisely - taking advantage of its benefits while maintaining real human connections and protecting our personal information." },
+  { id:25, title:"Environmental Conservation", text:"We need to protect the environment for future generations. Simple actions like reducing plastic use and saving water can make a difference. For example, we can bring our own bags when shopping and turn off the tap while brushing our teeth. Both individuals and governments must take responsibility - people should change their habits, and governments should create laws to protect nature. Future generations will benefit if we start taking action now. It's not too late, but we need to act quickly and consistently." },
+  { id:26, title:"Meeting a Historical Figure (Einstein)", text:"If I could meet anyone from history, I would choose Albert Einstein. I'm curious about how he came up with his revolutionary ideas. I would ask him about his thinking process - how he used imagination together with math and science. I think I could learn a lot from talking to him about creativity and not being afraid to question common beliefs. He also had interesting views on education and life in general. It would be amazing to understand how such a brilliant mind worked." },
+  { id:27, title:"Personal Achievement (Morning Reading)", text:"An achievement I'm proud of is building a habit of waking up at 4 AM to read English books. It was difficult at first because I'm not naturally a morning person. I succeeded by making some changes to my routine - going to bed earlier and preparing my books the night before. Now it feels natural, and I've improved my English a lot. This taught me that building good habits takes time and requires removing obstacles. You can't just rely on motivation - you need a good system." },
+  { id:28, title:"Adapting to New Environment", text:"When I moved to a new city, I found it challenging because I didn't know anyone there. At first, I felt lonely and homesick. Everything was unfamiliar, from the streets to the local customs. To adapt, I started talking to my neighbors and joining local groups based on my interests. Slowly, I made friends and the city began to feel like home. This experience taught me that adapting to new situations requires effort - you have to step out of your comfort zone and actively try to connect with people." },
+  { id:29, title:"Childhood Memory (Beach)", text:"One of my happiest childhood memories is a family trip to the beach. I remember the feeling of warm sand under my feet vividly. We built sandcastles, played in the waves, and had a picnic together. What made it special was not any exciting activity, but simply being together as a family without any rush or worry. When I think about it now, I realize that the best memories aren't about expensive trips or fancy things - they're about spending quality time with people you love." },
+  { id:30, title:"Fascinating Animal (Dolphins)", text:"An animal that fascinates me is the dolphin. What's amazing about them is their intelligence and social behavior. They are known for living in groups called pods, where they work together and care for each other. Scientists have found that dolphins can recognize themselves in mirrors, which shows they have self-awareness. They also seem to have their own names for each other. Dolphins can solve problems and even appear to play for fun, not just to learn. Their intelligence makes them one of the most interesting animals in the world." },
+  { id:31, title:"Daily Routine", text:"My typical day starts early - I wake up at 5 AM to have some quiet time before work. I use this time for personal goals like reading or studying. Then I work from 9 to 5, trying to stay focused and productive. After work, I usually do some household tasks and prepare dinner. I try to balance work responsibilities with personal growth activities. Before bed, I like to watch educational videos on YouTube. It's a relaxing way to end the day while still learning something new." },
+  { id:32, title:"Historical Event (Internet)", text:"One of the most important events in history is the creation of the Internet. It changed society by connecting people all over the world instantly. Before the Internet, people had to go to libraries for information or wait days for letters to arrive. Today, we can find almost any information in seconds and communicate with anyone anywhere. It has transformed business, education, and how we maintain relationships. Of course, it also brought new problems like privacy concerns, but overall, the Internet has made knowledge more accessible to everyone." },
+  { id:33, title:"School Memory (First Day)", text:"I clearly remember my first day of elementary school. I was nervous because everything was new - the building, the teachers, and all the other children. I didn't know anyone, and I worried about whether I would make friends. What helped me was meeting another nervous student. We were both shy, but somehow that made it easier to talk to each other. We became good friends that day. Looking back, this experience taught me that showing my true feelings can actually help me connect with others who feel the same way." },
+  { id:34, title:"Favorite Music Genre", text:"My favorite type of music is pop. It makes me feel happy and energetic. The catchy melodies and strong beats always lift my mood. I enjoy listening to it when I'm exercising or doing housework - it makes tasks feel easier and more enjoyable. Music has the power to change how we feel instantly. While I appreciate other genres too, pop music is what I turn to most often. It doesn't require deep concentration to enjoy, which makes it perfect for everyday activities." },
+  { id:35, title:"Technology Impact (Computer)", text:"The technology that has impacted me most is my computer. I use it for work, learning, and entertainment. It has made accessing information much easier - I can watch tutorial videos, take online courses, and research any topic I'm curious about. Without it, I couldn't do my job effectively or continue my education in the way I do now. The computer has become like a window to the world, connecting me to knowledge and people everywhere. It's amazing how one device can serve so many purposes." },
+  { id:36, title:"Memorable Dining Experience", text:"A memorable eating experience I had was trying rabbit for the first time in France. I was hesitant at first because in my culture, rabbits are seen more as pets than food. But I decided to try it as part of experiencing French culture. After trying it, I realized it actually tasted quite good - similar to chicken but more tender. This taught me to be more open-minded about food from different cultures. What seems strange to us might be completely normal somewhere else. Traveling and trying new things helps us understand this." },
+  { id:37, title:"Importance of Communication", text:"Communication is essential because it's how we share ideas, solve problems, and build relationships. Technology has made it easier to stay in touch with people far away through messages and video calls. However, we should remember that face-to-face conversation is still very important. When we meet in person, we can see facial expressions and body language, which helps us understand each other better. Good communication requires both speaking clearly and listening carefully. In today's world, we need to balance online and in-person communication." },
+  { id:38, title:"School Memory (Friends)", text:"A school memory I treasure is spending time with friends after class. We spent time singing karaoke and walking along the river, talking about our dreams and worries. What made it memorable was the feeling of freedom and connection - we could be ourselves completely without any judgment. We laughed, shared secrets, and supported each other. These moments remind me that simple times with good friends are often the happiest. Now that I'm older and busier, I appreciate those carefree days even more." },
+  { id:39, title:"Inspiring Book (The Little Prince)", text:"A book that changed my perspective is The Little Prince. Although it's written for children, its messages are very deep. The most important message is that what really matters in life is invisible - things like love, friendship, and the time we invest in relationships. It taught me that a relationship becomes special not because of what someone is, but because of the care and attention we give to them. I often think about this when I'm too focused on work or material things. The book reminds me to treasure the people in my life." },
+  { id:40, title:"Influential Teacher", text:"A person who influenced me greatly is one of my teachers. He encouraged me to never give up on my dreams, especially when I was going through a hard time. What I learned from him was that our current situation doesn't determine our future - we can always grow and improve with effort. He believed in me even when I didn't believe in myself. Thanks to him, I developed confidence and learned the importance of perseverance. His support taught me how much a single person's encouragement can change someone's life." },
+];
+
+let currentIndex = 0;
+let mode = 'repeat';
+let speed = 0.85;
+let isPlaying = false;
+let repeatCount = 0;
+let completedTopics = new Set();
+let shadowingPhase = 'listen'; // listen | your_turn | waiting
+let loopTimer = null;
+let phaseTimer = null;
+let wordTimer = null;
+let highlightedWord = -1;
+
+// Build sidebar
+const sidebar = document.getElementById('sidebar');
+topics.forEach((t, i) => {
+  const div = document.createElement('div');
+  div.className = 'topic-item' + (i === 0 ? ' active' : '');
+  div.id = 'topic-item-' + i;
+  div.innerHTML = `<span class="num">${String(t.id).padStart(2,'0')}</span><span>${t.title}</span><span class="check" id="check-${i}" style="display:none">✓</span>`;
+  div.onclick = () => selectTopic(i);
+  sidebar.appendChild(div);
+});
+
+function stopAll() {
+  window.speechSynthesis.cancel();
+  if (loopTimer) clearTimeout(loopTimer);
+  if (phaseTimer) clearTimeout(phaseTimer);
+  if (wordTimer) clearInterval(wordTimer);
+  isPlaying = false;
+  shadowingPhase = 'listen';
+  highlightedWord = -1;
+  renderWords();
+  updatePlayBtn();
+  updatePhaseBox();
+}
+
+function getVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find(v =>
+    v.name.includes('Samantha') || v.name.includes('Karen') ||
+    v.name.includes('Google US English') ||
+    (v.lang === 'en-US' && !v.name.includes('Compact'))
+  ) || voices.find(v => v.lang && v.lang.startsWith('en')) || null;
+}
+
+function speak(text, onEnd) {
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = speed;
+  utt.lang = 'en-US';
+  const v = getVoice();
+  if (v) utt.voice = v;
+
+  // Word highlight
+  const words = text.split(' ');
+  let wi = 0;
+  const dur = (text.length / speed) * 58;
+  const perWord = dur / words.length;
+  setHighlight(0);
+  wordTimer = setInterval(() => {
+    wi++;
+    if (wi < words.length) setHighlight(wi);
+    else { clearInterval(wordTimer); setHighlight(-1); }
+  }, perWord);
+
+  utt.onend = () => {
+    clearInterval(wordTimer);
+    setHighlight(-1);
+    if (onEnd) onEnd();
+  };
+  window.speechSynthesis.speak(utt);
+}
+
+function setHighlight(idx) {
+  highlightedWord = idx;
+  renderWords();
+}
+
+function renderWords() {
+  const scriptEl = document.getElementById('script');
+  const t = topics[currentIndex];
+  const words = t.text.split(' ');
+  scriptEl.innerHTML = words.map((w, i) =>
+    `<span class="word ${i === highlightedWord ? 'highlighted' : ''}">${w} </span>`
+  ).join('');
+}
+
+function renderCard() {
+  const t = topics[currentIndex];
+  document.getElementById('cardNum').textContent = 'TOPIC ' + String(t.id).padStart(2, '0');
+  document.getElementById('cardTitle').textContent = t.title;
+  renderWords();
+  document.getElementById('topicCounter').textContent = (currentIndex + 1) + ' / ' + topics.length;
+  document.getElementById('progressFill').style.width = (((currentIndex + 1) / topics.length) * 100) + '%';
+  updateRepeatBadge();
+  updatePhaseBox();
+  updateSidebarActive();
+  updateNavBtns();
+}
+
+function updateRepeatBadge() {
+  const badge = document.getElementById('repeatBadge');
+  if (mode === 'repeat' && repeatCount > 0 && isPlaying) {
+    badge.style.display = 'block';
+    badge.textContent = '×' + repeatCount;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function updatePhaseBox() {
+  const box = document.getElementById('phaseBox');
+  if (mode === 'shadowing' && isPlaying && shadowingPhase === 'listen') {
+    box.innerHTML = '<div class="phase-box phase-listen">🎧 LISTENING... Follow the rhythm</div>';
+  } else if (mode === 'shadowing' && shadowingPhase === 'your_turn') {
+    box.innerHTML = '<div class="phase-box phase-speak">🎙 YOUR TURN — Speak now!</div>';
+  } else if (mode === 'shadowing' && shadowingPhase === 'waiting') {
+    box.innerHTML = '<div class="phase-box phase-wait">Ready? → Press → next or ↺ repeat</div>';
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+function updatePlayBtn() {
+  const btn = document.getElementById('btnPlay');
+  btn.textContent = isPlaying ? '⏹' : '▶';
+  btn.className = 'btn-play' + (isPlaying ? ' playing' : '');
+}
+
+function updateNavBtns() {
+  document.getElementById('btnPrev').disabled = currentIndex === 0;
+  document.getElementById('btnNext').disabled = currentIndex === topics.length - 1;
+}
+
+function updateSidebarActive() {
+  document.querySelectorAll('.topic-item').forEach((el, i) => {
+    el.className = 'topic-item' + (i === currentIndex ? ' active' : '');
+  });
+}
+
+function updateCompletedCount() {
+  document.getElementById('completedCount').textContent = completedTopics.size + ' completed';
+}
+
+function selectTopic(idx) {
+  stopAll();
+  currentIndex = idx;
+  repeatCount = 0;
+  renderCard();
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('toggleList').textContent = '☰ TOPICS';
+}
+
+function markCompleted(idx) {
+  completedTopics.add(idx);
+  const check = document.getElementById('check-' + idx);
+  if (check) check.style.display = 'inline';
+  updateCompletedCount();
+}
+
+// Play logic
+function playRepeat() {
+  isPlaying = true;
+  shadowingPhase = 'listen';
+  updatePlayBtn();
+  updatePhaseBox();
+  speak(topics[currentIndex].text, () => {
+    if (isPlaying && mode === 'repeat') {
+      repeatCount++;
+      updateRepeatBadge();
+      loopTimer = setTimeout(playRepeat, 1000);
+    } else {
+      isPlaying = false;
+      updatePlayBtn();
+    }
+  });
+}
+
+function playListenAll(idx) {
+  if (idx >= topics.length) { isPlaying = false; updatePlayBtn(); return; }
+  currentIndex = idx;
+  renderCard();
+  isPlaying = true;
+  updatePlayBtn();
+  speak(topics[idx].text, () => {
+    markCompleted(idx);
+    if (isPlaying && mode === 'listen_all') {
+      loopTimer = setTimeout(() => playListenAll(idx + 1), 1500);
+    } else {
+      isPlaying = false;
+      updatePlayBtn();
+    }
+  });
+}
+
+function playShadowing() {
+  isPlaying = true;
+  shadowingPhase = 'listen';
+  updatePlayBtn();
+  updatePhaseBox();
+  speak(topics[currentIndex].text, () => {
+    isPlaying = false;
+    shadowingPhase = 'your_turn';
+    updatePlayBtn();
+    updatePhaseBox();
+    renderShadowingControls();
+    phaseTimer = setTimeout(() => {
+      shadowingPhase = 'waiting';
+      updatePhaseBox();
+    }, 8000);
+  });
+}
+
+function renderShadowingControls() {
+  const cc = document.getElementById('controlCenter');
+  if (shadowingPhase === 'your_turn' || shadowingPhase === 'waiting') {
+    cc.innerHTML = `
+      <div style="display:flex;gap:12px">
+        <button class="btn-play" onclick="repeatShadowing()" title="Repeat">↺</button>
+        <button class="btn-play btn-green" onclick="nextShadowing()" title="Next">→</button>
+      </div>`;
+  }
+}
+
+function repeatShadowing() {
+  if (phaseTimer) clearTimeout(phaseTimer);
+  shadowingPhase = 'listen';
+  document.getElementById('controlCenter').innerHTML = '<button class="btn-play playing" id="btnPlay">⏹</button>';
+  document.getElementById('btnPlay').onclick = handlePlay;
+  playShadowing();
+}
+
+function nextShadowing() {
+  if (phaseTimer) clearTimeout(phaseTimer);
+  markCompleted(currentIndex);
+  shadowingPhase = 'listen';
+  if (currentIndex < topics.length - 1) {
+    currentIndex++;
+    renderCard();
+  }
+  document.getElementById('controlCenter').innerHTML = '<button class="btn-play" id="btnPlay">▶</button>';
+  document.getElementById('btnPlay').onclick = handlePlay;
+}
+
+function handlePlay() {
+  if (isPlaying) { stopAll(); return; }
+  repeatCount = 0;
+  if (mode === 'repeat') playRepeat();
+  else if (mode === 'listen_all') playListenAll(currentIndex);
+  else if (mode === 'shadowing') playShadowing();
+}
+
+// Events
+document.getElementById('btnPlay').onclick = handlePlay;
+document.getElementById('btnPrev').onclick = () => {
+  stopAll(); repeatCount = 0;
+  if (currentIndex > 0) { currentIndex--; renderCard(); }
+};
+document.getElementById('btnNext').onclick = () => {
+  stopAll(); repeatCount = 0;
+  if (currentIndex < topics.length - 1) { currentIndex++; renderCard(); }
+};
+
+document.getElementById('toggleList').onclick = () => {
+  const s = document.getElementById('sidebar');
+  const open = s.classList.toggle('open');
+  document.getElementById('toggleList').textContent = open ? '✕ CLOSE' : '☰ TOPICS';
+};
+
+document.querySelectorAll('.btn-mode').forEach(btn => {
+  btn.onclick = () => {
+    stopAll();
+    mode = btn.dataset.mode;
+    document.querySelectorAll('.btn-mode').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // Reset controls
+    document.getElementById('controlCenter').innerHTML = '<button class="btn-play" id="btnPlay">▶</button>';
+    document.getElementById('btnPlay').onclick = handlePlay;
+    // Update hint
+    const hints = {
+      repeat: '▶ plays → repeats automatically — press ⏹ to stop',
+      listen_all: '▶ plays all 40 topics in order automatically',
+      shadowing: '▶ plays → 🎙 YOUR TURN → press → to go next'
+    };
+    document.getElementById('hint').textContent = hints[mode];
+    updatePhaseBox();
+  };
+});
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.onclick = () => {
+    stopAll();
+    speed = parseFloat(btn.dataset.speed);
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('controlCenter').innerHTML = '<button class="btn-play" id="btnPlay">▶</button>';
+    document.getElementById('btnPlay').onclick = handlePlay;
+  };
+});
+
+// Load voices async
+window.speechSynthesis.onvoiceschanged = () => {};
+
+// Init
+renderCard();
+</script>
+</body>
+</html>
